@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2f6b2f">
+  <title>Coste de recolección</title>
+  <style>
+    *{box-sizing:border-box}
+    body{
+      margin:0;background:#f3f6f1;color:#1f2a1f;
+      font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+      min-height:100vh;padding:16px
+    }
+    .wrap{max-width:620px;margin:auto}
+    h1{font-size:1.65rem;margin:8px 0 6px}
+    p{margin:0 0 18px;color:#667066}
+    .card{
+      background:white;border:1px solid #dfe7dc;border-radius:18px;
+      padding:18px;box-shadow:0 8px 24px rgba(32,64,32,.08)
+    }
+    .field{margin-bottom:15px}
+    label{display:block;font-weight:750;margin-bottom:7px}
+    input{
+      width:100%;font-size:1.2rem;padding:14px 15px;border-radius:12px;
+      border:1px solid #cfd8cc;background:#fbfcfa
+    }
+    input:focus{outline:3px solid rgba(47,107,47,.16);border-color:#2f6b2f}
+    .result{
+      margin-top:18px;background:#eaf4e6;border:1px solid #c7ddbf;
+      border-radius:16px;padding:17px
+    }
+    .big{font-size:2.35rem;font-weight:900;color:#285a28;margin-top:4px}
+    .rows{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+    .box{background:#fff;border-radius:11px;padding:12px}
+    .box small{display:block;color:#6b746b;margin-bottom:4px}
+    .box strong{font-size:1.05rem}
+    .error{color:#9c2020;font-weight:700;margin-top:12px;display:none}
+    .buttons{display:flex;gap:10px;margin-top:16px}
+    button{
+      flex:1;border:0;border-radius:12px;padding:14px;font-size:1rem;
+      font-weight:800;cursor:pointer
+    }
+    .reset{background:#e9eee6;color:#243024}
+    .example{background:#2f6b2f;color:white}
+    .note{font-size:.83rem;color:#6e776e;text-align:center;margin-top:14px}
+    @media(max-width:480px){.rows{grid-template-columns:1fr}.big{font-size:2rem}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <h1>Coste de recolección</h1>
+    <p>Introduce los datos. El precio por kg se calcula automáticamente.</p>
+
+    <section class="card">
+      <div class="field">
+        <label for="personas">Personas</label>
+        <input id="personas" inputmode="numeric" value="6" autocomplete="off">
+      </div>
+
+      <div class="field">
+        <label for="horas">Horas trabajadas por persona</label>
+        <input id="horas" inputmode="decimal" value="7" autocomplete="off">
+      </div>
+
+      <div class="field">
+        <label for="coste">Coste por hora (€)</label>
+        <input id="coste" inputmode="decimal" value="12" autocomplete="off">
+      </div>
+
+      <div class="field">
+        <label for="cajas">Número de cajas</label>
+        <input id="cajas" inputmode="numeric" value="18" autocomplete="off">
+      </div>
+
+      <div class="field">
+        <label for="kgcaja">Kg por caja</label>
+        <input id="kgcaja" inputmode="decimal" value="18,5" autocomplete="off">
+      </div>
+
+      <div class="error" id="error">Revisa los datos introducidos.</div>
+
+      <div class="result">
+        <div>Coste de recolección por kg</div>
+        <div class="big" id="precioKg">1,51 €/kg</div>
+        <div class="rows">
+          <div class="box">
+            <small>Coste total</small>
+            <strong id="costeTotal">504,00 €</strong>
+          </div>
+          <div class="box">
+            <small>Kg recolectados</small>
+            <strong id="kgTotal">333,00 kg</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="buttons">
+        <button class="reset" type="button" onclick="limpiar()">Limpiar</button>
+        <button class="example" type="button" onclick="ejemplo()">Cargar ejemplo</button>
+      </div>
+
+      <div class="note">Admite decimales con coma o punto: 18,5 o 18.5</div>
+    </section>
+  </main>
+
+<script>
+(function(){
+  const ids=["personas","horas","coste","cajas","kgcaja"];
+  const el=id=>document.getElementById(id);
+
+  function numero(texto){
+    texto=String(texto||"").trim().replace(/\s/g,"");
+    if(!texto) return NaN;
+    const c=texto.lastIndexOf(",");
+    const p=texto.lastIndexOf(".");
+    if(c>-1 && p>-1){
+      texto = c>p ? texto.replace(/\./g,"").replace(",",".") : texto.replace(/,/g,"");
+    }else if(c>-1){
+      texto=texto.replace(",",".");
+    }
+    texto=texto.replace(/[^0-9.-]/g,"");
+    return Number(texto);
+  }
+
+  function fmt(n,d=2){
+    return new Intl.NumberFormat("es-ES",{minimumFractionDigits:d,maximumFractionDigits:d}).format(n);
+  }
+
+  window.calcular=function(){
+    const personas=numero(el("personas").value);
+    const horas=numero(el("horas").value);
+    const coste=numero(el("coste").value);
+    const cajas=numero(el("cajas").value);
+    const kgcaja=numero(el("kgcaja").value);
+    const vals=[personas,horas,coste,cajas,kgcaja];
+
+    if(vals.some(v=>!Number.isFinite(v)||v<0) || personas===0 || horas===0 || cajas===0 || kgcaja===0){
+      el("error").style.display="block";
+      el("precioKg").textContent="—";
+      el("costeTotal").textContent="—";
+      el("kgTotal").textContent="—";
+      return;
+    }
+
+    el("error").style.display="none";
+    const totalCoste=personas*horas*coste;
+    const totalKg=cajas*kgcaja;
+    const precio=totalCoste/totalKg;
+
+    el("precioKg").textContent=fmt(precio)+" €/kg";
+    el("costeTotal").textContent=fmt(totalCoste)+" €";
+    el("kgTotal").textContent=fmt(totalKg)+" kg";
+  };
+
+  window.limpiar=function(){
+    ids.forEach(id=>el(id).value="");
+    calcular();
+    el("personas").focus();
+  };
+
+  window.ejemplo=function(){
+    el("personas").value="6";
+    el("horas").value="7";
+    el("coste").value="12";
+    el("cajas").value="18";
+    el("kgcaja").value="18,5";
+    calcular();
+  };
+
+  ids.forEach(id=>{
+    el(id).addEventListener("input",calcular);
+    el(id).addEventListener("change",calcular);
+    el(id).addEventListener("keyup",calcular);
+  });
+
+  calcular();
+})();
+</script>
+</body>
+</html>
